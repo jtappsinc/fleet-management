@@ -110,9 +110,11 @@ export function SavedEntryInput({
           maxLength={120}
           autoComplete="off"
           data-testid={testId}
-          className={hasOptions ? "pr-8" : undefined}
+          className="pr-8"
         />
-        {hasOptions && (
+        {/* The picker is always present so it reads as a dropdown; when
+            nothing is saved yet it explains how to add the first entry. */}
+        {(
           <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
               <button
@@ -137,7 +139,11 @@ export function SavedEntryInput({
               >
                 <CommandInput placeholder={`Search ${noun}s…`} />
                 <CommandList className="max-h-64 overflow-y-auto overscroll-contain">
-                  <CommandEmpty>No matches — just type it in the field.</CommandEmpty>
+                  <CommandEmpty>
+                    {hasOptions
+                      ? "No matches — just type it in the field."
+                      : `Nothing saved yet. Type a ${noun} in the field, then click the ★ to save it for next time.`}
+                  </CommandEmpty>
                   {saved.length > 0 && (
                     <CommandGroup heading="Saved">
                       {saved.map((s) => {
