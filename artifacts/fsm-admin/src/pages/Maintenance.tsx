@@ -11,6 +11,7 @@ import {
 } from "@/lib/extra-api";
 import { useDepartmentFilter } from "@/context/DepartmentContext";
 import { AssetPicker } from "@/components/AssetPicker";
+import { SavedEntryInput } from "@/components/SavedEntryInput";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -942,13 +943,13 @@ export function MaintenanceFormDialog({ log, trigger, isOpen: controlledIsOpen, 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="performedBy">Performed By</Label>
-              <Input
+              <SavedEntryInput
+                kind="performer"
                 id="performedBy"
+                data-testid="maint-performed-by"
                 value={formData.performedBy}
-                onChange={(e) => setFormData({ ...formData, performedBy: e.target.value })}
-                placeholder="Type a name — mechanic, shop, or crew member"
-                maxLength={120}
-                autoComplete="off"
+                onChange={(v) => setFormData({ ...formData, performedBy: v })}
+                placeholder="Type a name, or pick a saved one"
               />
             </div>
             <div className="space-y-2">
@@ -979,10 +980,12 @@ export function MaintenanceFormDialog({ log, trigger, isOpen: controlledIsOpen, 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="vendor">Vendor</Label>
-                <Input
+                <SavedEntryInput
+                  kind="vendor"
                   id="vendor"
+                  data-testid="maint-vendor"
                   value={formData.vendor}
-                  onChange={(e) => setFormData({ ...formData, vendor: e.target.value })}
+                  onChange={(v) => setFormData({ ...formData, vendor: v })}
                   placeholder="e.g. NAPA Auto Parts"
                 />
               </div>

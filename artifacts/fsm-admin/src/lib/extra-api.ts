@@ -612,6 +612,46 @@ export function useDeleteShopSupply() {
   });
 }
 
+// ---------- Saved Entries ----------
+// Reusable names for "Performed by" / "Vendor" fields. GET returns the
+// explicitly saved list plus recently-used values pulled from existing
+// logs / supplies, so suggestions appear even before anything is saved.
+export type SavedEntryKind = "performer" | "vendor";
+export type SavedEntry = { id: number; kind: SavedEntryKind; value: string; createdAt: string };
+
+export function savedEntriesKey(kind: SavedEntryKind) {
+  return ["saved-entries", kind] as const;
+}
+
+export function useSavedEntries(kind: SavedEntryKind) {
+  return useQuery({
+    queryKey: savedEntriesKey(kind),
+    queryFn: () =>
+      customFetch<{ saved: SavedEntry[]; recent: string[] }>(
+        `/api/saved-entries?kind=${encodeURIComponent(kind)}`,
+      ),
+    staleTime: 30_000,
+  });
+}
+
+export function useSaveEntry() {
+  return useMutation({
+    mutationFn: (body: { kind: SavedEntryKind; value: string }) =>
+      customFetch<{ entry: SavedEntry; created: boolean }>("/api/saved-entries", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      }),
+  });
+}
+
+export function useDeleteSavedEntry() {
+  return useMutation({
+    mutationFn: (id: number) =>
+      customFetch<{ ok: boolean }>(`/api/saved-entries/${id}`, { method: "DELETE" }),
+  });
+}
+
 // ---------- Maintenance Receipt ----------
 // Side endpoint that lets the maintenance dialog attach a vendor
 // receipt photo (base64 data URL) and accountant-facing fields

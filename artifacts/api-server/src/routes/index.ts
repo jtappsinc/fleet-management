@@ -17,6 +17,7 @@ import invitesRouter from "./invites";
 import deleteRequestsRouter from "./deleteRequests";
 import exportRouter from "./export";
 import shopSuppliesRouter from "./shopSupplies";
+import savedEntriesRouter from "./savedEntries";
 
 const router: IRouter = Router();
 
@@ -37,6 +38,7 @@ router.use(invitesRouter);
 router.use(deleteRequestsRouter);
 router.use(exportRouter);
 router.use(shopSuppliesRouter);
+router.use(savedEntriesRouter);
 router.use("/portal", portalRouter);
 
 export default router;

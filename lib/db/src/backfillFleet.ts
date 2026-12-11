@@ -29,6 +29,7 @@ export async function backfillFleetData(): Promise<void> {
   await ensureInvitesTable();
   await ensureDeleteRequestsTable();
   await ensureShopSuppliesTable();
+  await ensureSavedEntriesTable();
   await backfillSlugs();
   await backfillHandheldNames();
 
@@ -176,6 +177,24 @@ async function backfillMaintenanceLogColumns() {
  * Runs in every environment so a deploy picks it up without a
  * migration step; a no-op once the table exists.
  */
+/**
+ * Idempotent CREATE TABLE for saved entries (reusable "performed by" /
+ * vendor names). Mirrors lib/db/src/schema/savedEntries.ts exactly.
+ */
+async function ensureSavedEntriesTable() {
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS saved_entries (
+      id SERIAL PRIMARY KEY,
+      kind TEXT NOT NULL,
+      value TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    )
+  `);
+  await db.execute(
+    sql`CREATE UNIQUE INDEX IF NOT EXISTS saved_entries_kind_value_uq ON saved_entries (kind, value)`,
+  );
+}
+
 async function ensureShopSuppliesTable() {
   await db.execute(sql`
     CREATE TABLE IF NOT EXISTS shop_supplies (

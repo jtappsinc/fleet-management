@@ -9,3 +9,4 @@ export * from "./portal";
 export * from "./invites";
 export * from "./deleteRequests";
 export * from "./shopSupplies";
+export * from "./savedEntries";

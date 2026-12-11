@@ -12,6 +12,7 @@ import {
   type ShopSupplyWriteBody,
 } from "@/lib/extra-api";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { SavedEntryInput } from "@/components/SavedEntryInput";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -500,7 +501,7 @@ function SupplyFormDialog({
           </div>
           <div>
             <Label htmlFor="sup-vendor">Vendor</Label>
-            <Input id="sup-vendor" value={form.vendor} onChange={(e) => field("vendor", e.target.value)} placeholder="NAPA Auto Parts" className="mt-1" />
+            <SavedEntryInput kind="vendor" id="sup-vendor" value={form.vendor} onChange={(v) => field("vendor", v)} placeholder="NAPA Auto Parts" className="mt-1" />
           </div>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div>

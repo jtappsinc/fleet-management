@@ -78,7 +78,7 @@ export function AssetPicker({
         </Button>
       </PopoverTrigger>
       <PopoverContent
-        className="w-[--radix-popover-trigger-width] min-w-[260px] p-0"
+        className="w-[var(--radix-popover-trigger-width)] min-w-[260px] p-0"
         align="start"
         // Keep the list inside the viewport even when the trigger sits
         // low in a tall dialog; the list itself scrolls.
