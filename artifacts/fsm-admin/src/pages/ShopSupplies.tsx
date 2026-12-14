@@ -255,7 +255,13 @@ export function ShopSupplies() {
           }
         />
       ) : (
-        <div className="rounded-md border bg-card overflow-x-auto">
+        <>
+        <div className="space-y-2 md:hidden">
+          {filtered.map((s) => (
+            <SupplyCard key={`m-${s.id}`} supply={s} canEdit={canEdit} categories={categories} />
+          ))}
+        </div>
+        <div className="hidden rounded-md border bg-card overflow-x-auto md:block">
           <Table>
             <TableHeader className="bg-muted/30">
               <TableRow>
@@ -275,6 +281,99 @@ export function ShopSupplies() {
               ))}
             </TableBody>
           </Table>
+        </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Phone card for one supply — same facts and controls as SupplyRow. */
+function SupplyCard({
+  supply: s,
+  canEdit,
+  categories,
+}: {
+  supply: ShopSupply;
+  canEdit: boolean;
+  categories: string[];
+}) {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const update = useUpdateShopSupply();
+  const low = isLow(s);
+  const out = s.quantityOnHand <= 0;
+  function adjust(delta: number) {
+    const next = Math.max(0, s.quantityOnHand + delta);
+    if (next === s.quantityOnHand) return;
+    update.mutate(
+      { id: s.id, data: { quantityOnHand: next } },
+      {
+        onSuccess: () => queryClient.invalidateQueries({ queryKey: SHOP_SUPPLIES_KEY }),
+        onError: () => toast({ title: "Couldn't update quantity", variant: "destructive" }),
+      },
+    );
+  }
+  return (
+    <div
+      className={`rounded-lg border p-3 shadow-sm ${out ? "border-rose-300/70 bg-rose-50/30" : low ? "border-amber-300/70 bg-amber-50/30" : "border-border bg-card"}`}
+      data-testid={`supply-card-${s.id}`}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <div className="truncate font-semibold">{s.name}</div>
+          <div className="truncate text-xs text-muted-foreground">
+            {[s.category, s.vendor].filter(Boolean).join(" · ") || "No category"}
+            {s.sku && <span className="font-mono"> · SKU {s.sku}</span>}
+          </div>
+        </div>
+        <div className="shrink-0 text-right">
+          <div className="font-mono text-sm font-semibold">{usd(s.unitPriceCents)}<span className="text-[11px] font-normal text-muted-foreground">/{s.unit}</span></div>
+          <div className="text-[11px] text-muted-foreground">{usd(s.unitPriceCents * s.quantityOnHand)} in stock</div>
+        </div>
+      </div>
+      <div className="mt-3 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          {canEdit && (
+            <Button variant="outline" size="icon" className="h-9 w-9" aria-label="Decrease quantity" onClick={() => adjust(-1)} disabled={update.isPending || s.quantityOnHand <= 0}>
+              <Minus className="h-4 w-4" />
+            </Button>
+          )}
+          <div className="min-w-[72px] text-center">
+            <div className="font-mono text-lg font-semibold leading-none tabular-nums">{s.quantityOnHand.toLocaleString()}</div>
+            <div className="text-[10px] uppercase tracking-wider text-muted-foreground">{s.unit} on hand</div>
+          </div>
+          {canEdit && (
+            <Button variant="outline" size="icon" className="h-9 w-9" aria-label="Increase quantity" onClick={() => adjust(1)} disabled={update.isPending}>
+              <Plus className="h-4 w-4" />
+            </Button>
+          )}
+        </div>
+        {out ? (
+          <Badge className="border-rose-200 bg-rose-100 text-[10px] text-rose-900 hover:bg-rose-100">Out of stock</Badge>
+        ) : low ? (
+          <Badge className="border-amber-200 bg-amber-100 text-[10px] text-amber-900 hover:bg-amber-100">Low · reorder at {s.reorderLevel}</Badge>
+        ) : null}
+      </div>
+      {(s.lastPurchasedAt || s.notes) && (
+        <div className="mt-2 truncate text-[11px] text-muted-foreground" title={s.notes ?? undefined}>
+          {s.lastPurchasedAt && <>Last bought {new Date(s.lastPurchasedAt).toLocaleDateString()}</>}
+          {s.lastPurchasedAt && s.notes && " · "}
+          {s.notes}
+        </div>
+      )}
+      {canEdit && (
+        <div className="mt-2 flex items-center justify-end gap-1 border-t pt-2">
+          <SupplyFormDialog
+            supply={s}
+            categories={categories}
+            trigger={
+              <Button variant="ghost" size="sm" className="h-8 gap-1.5 px-2" aria-label={`Edit ${s.name}`}>
+                <Pencil className="h-3.5 w-3.5" /> Edit
+              </Button>
+            }
+          />
+          <DeleteSupplyButton supply={s} />
         </div>
       )}
     </div>

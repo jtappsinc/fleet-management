@@ -238,10 +238,12 @@ export function AssetActionPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <Button asChild variant="ghost" size="sm">
           <Link href="/assets">
-            <ArrowLeft className="mr-2 h-4 w-4" /> Back to registry
+            <ArrowLeft className="h-4 w-4 sm:mr-2" />
+            <span className="hidden sm:inline">Back to registry</span>
+            <span className="sm:hidden">Registry</span>
           </Link>
         </Button>
         <div className="flex items-center gap-2">
@@ -261,15 +263,15 @@ export function AssetActionPage() {
       </div>
 
       <Card className="border-border/60">
-        <CardContent className="grid gap-6 p-6 md:grid-cols-[auto_1fr_auto]">
+        <CardContent className="grid gap-6 p-4 sm:p-6 md:grid-cols-[auto_1fr_auto]">
           <AssetImageHero slug={asset.slug} hasImage={asset.hasImage} CategoryIcon={CategoryIcon} />
           <div className="space-y-3">
             <div className="flex items-center gap-3">
               <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-accent text-accent-foreground md:hidden">
                 <CategoryIcon className="h-6 w-6" />
               </div>
-              <div>
-                <h1 className="text-3xl font-bold tracking-tight">{asset.name}</h1>
+              <div className="min-w-0">
+                <h1 className="break-words text-2xl font-bold tracking-tight sm:text-3xl">{asset.name}</h1>
                 <div className="text-sm text-muted-foreground">
                   {[asset.brand, asset.model].filter(Boolean).join(" · ") ||
                     "Make / model not set"}
@@ -433,7 +435,7 @@ export function AssetActionPage() {
       </Card>
 
       <Tabs defaultValue="actions" className="space-y-4">
-        <TabsList>
+        <TabsList className="w-full sm:w-auto">
           <TabsTrigger value="actions">Quick Actions</TabsTrigger>
           <TabsTrigger value="checkout" data-testid="tab-checkout">
             Checkout
