@@ -51,6 +51,7 @@ import { useToast } from "@/hooks/use-toast";
 import { deleteOutcomeToast } from "@/lib/delete-outcome";
 import { HardHat, Truck, Wrench, Users, ChevronRight, Plus, UserCog, Search, Building2, Trash2 } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { EmptyState } from "@/components/EmptyState";
 import { cn } from "@/lib/utils";
 
 const STATUS_COLORS: Record<string, string> = {
@@ -744,11 +745,11 @@ export function Crews() {
       />
 
       {crews.length === 0 ? (
-        <Card>
-          <CardContent className="py-12 text-center text-sm text-muted-foreground">
-            No crews yet. Create your first crew with the button above.
-          </CardContent>
-        </Card>
+        <EmptyState
+          icon={HardHat}
+          title="No crews yet"
+          hint="Create your first crew with the New Crew button above, then assign members, trucks and equipment to it."
+        />
       ) : (
         <>
           {/* Filter bar — visible whenever there are crews. On mobile the
@@ -775,11 +776,12 @@ export function Crews() {
               3 on laptops, 4 on full-width desktops. The xl breakpoint
               keeps cards from getting absurdly wide on big monitors. */}
           {filteredCrews.length === 0 ? (
-            <Card>
-              <CardContent className="py-10 text-center text-sm text-muted-foreground">
-                No crews match “{query}”.
-              </CardContent>
-            </Card>
+            <EmptyState
+              compact
+              icon={Search}
+              title={`No crews match “${query}”`}
+              hint="Search matches crew name, lead and department."
+            />
           ) : (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {filteredCrews.map((crew) => (

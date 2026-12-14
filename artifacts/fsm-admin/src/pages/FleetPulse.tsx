@@ -323,11 +323,11 @@ export function FleetPulse() {
       </div>
 
       <Card className="border-border/60">
-        <CardHeader className="flex flex-row items-center justify-between gap-3 space-y-0">
+        <CardHeader className="flex flex-col gap-3 space-y-0 sm:flex-row sm:items-center sm:justify-between">
           <CardTitle className="flex items-center gap-2 text-base">
             <TrendingUp className="h-4 w-4" />
             {chartView === "MONTHLY" ? "Monthly" : "Yearly"} Maintenance Spend
-            <span className="ml-2 text-xs font-normal text-muted-foreground">
+            <span className="hidden text-xs font-normal text-muted-foreground sm:ml-2 sm:inline">
               {chartView === "MONTHLY" ? "Last 12 months" : "Last 5 years"}
             </span>
           </CardTitle>
@@ -422,7 +422,7 @@ export function FleetPulse() {
             <CardTitle className="flex items-center gap-2 text-base">
               <DollarSign className="h-4 w-4 text-rose-600" />
               Top 5 Money Pits
-              <span className="ml-2 text-xs font-normal text-muted-foreground">
+              <span className="hidden text-xs font-normal text-muted-foreground sm:ml-2 sm:inline">
                 Ranked by year-to-date spend
               </span>
             </CardTitle>
@@ -435,12 +435,12 @@ export function FleetPulse() {
             ) : (
               <ol className="divide-y">
                 {moneyPits.map((m, i) => (
-                  <li key={`${m.kind}-${m.id}`} className="px-6 py-3">
+                  <li key={`${m.kind}-${m.id}`} className="px-4 py-3 sm:px-6">
                     <Link
                       href={`/assets/${m.slug}`}
                       className="flex items-center justify-between gap-3 hover:underline"
                     >
-                      <span className="flex items-center gap-2 truncate">
+                      <span className="flex min-w-0 items-center gap-2 truncate">
                         <span className="font-mono text-xs text-muted-foreground">
                           #{i + 1}
                         </span>
@@ -467,7 +467,7 @@ export function FleetPulse() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <Wrench className="h-4 w-4" /> Recent Maintenance
-            <span className="ml-2 text-xs font-normal text-muted-foreground">
+            <span className="hidden text-xs font-normal text-muted-foreground sm:ml-2 sm:inline">
               Last 8 entries
             </span>
           </CardTitle>
@@ -482,7 +482,7 @@ export function FleetPulse() {
               {recent.map((r) => (
                 <li
                   key={r.id}
-                  className="grid grid-cols-[1fr_auto] items-center gap-3 px-6 py-3"
+                  className="grid grid-cols-[1fr_auto] items-center gap-3 px-4 py-3 sm:px-6"
                 >
                   <Link
                     href={`/assets/${r.assetSlug}`}
@@ -609,7 +609,7 @@ function ServiceList({
         ) : (
           <ul className="divide-y">
             {items.map((m) => (
-              <li key={`${m.kind}-${m.id}`} className="px-6 py-3">
+              <li key={`${m.kind}-${m.id}`} className="px-4 py-3 sm:px-6">
                 <Link
                   href={`/assets/${m.slug}`}
                   className="flex items-center justify-between gap-3 hover:underline"

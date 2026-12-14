@@ -132,7 +132,7 @@ function RequestList({
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead className="min-w-[200px]">Resource</TableHead>
+            <TableHead className="min-w-[140px] sm:min-w-[200px]">Resource</TableHead>
             <TableHead className="hidden md:table-cell">By</TableHead>
             <TableHead className="hidden lg:table-cell">When</TableHead>
             <TableHead>Status</TableHead>

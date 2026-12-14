@@ -205,7 +205,7 @@ export function Assistant() {
   const showSkeleton = isPending && (!lastMessage || lastMessage.role === "user");
 
   return (
-    <div className="flex h-full max-h-[calc(100vh-7rem)] flex-col gap-4">
+    <div className="flex h-full max-h-[calc(100dvh-7rem)] flex-col gap-4">
       <PageHeader
         eyebrow="AI"
         title="Operations Assistant"
@@ -249,7 +249,7 @@ export function Assistant() {
 
           <form
             onSubmit={handleSubmit}
-            className="flex items-end gap-2 border-t bg-muted/20 px-4 py-3"
+            className="flex items-end gap-2 border-t bg-muted/20 px-3 py-3 sm:px-4"
           >
             <Textarea
               value={input}
@@ -270,8 +270,8 @@ export function Assistant() {
               disabled={isPending || !input.trim()}
               className="h-11"
             >
-              <Send className="mr-2 h-4 w-4" />
-              {isPending ? "Thinking…" : "Send"}
+              <Send className="h-4 w-4 sm:mr-2" />
+              <span className="hidden sm:inline">{isPending ? "Thinking…" : "Send"}</span>
             </Button>
           </form>
         </CardContent>

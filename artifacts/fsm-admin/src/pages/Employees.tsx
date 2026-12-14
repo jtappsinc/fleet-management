@@ -129,9 +129,9 @@ export function Employees() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Team</h1>
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Team</h1>
           <p className="text-sm text-muted-foreground mt-0.5">Crew members and their maintenance activity</p>
         </div>
         <EmployeeFormDialog
@@ -164,7 +164,7 @@ export function Employees() {
 
       <Card className="border-border/60">
         <CardContent className="flex flex-wrap items-center gap-3 pt-4">
-          <div className="relative flex-1 min-w-[160px]">
+          <div className="relative w-full sm:min-w-[160px] sm:flex-1">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
               className="pl-8"
@@ -174,7 +174,7 @@ export function Employees() {
             />
           </div>
           <Select value={roleFilter} onValueChange={setRoleFilter}>
-            <SelectTrigger className="w-[160px]">
+            <SelectTrigger className="w-full sm:w-[160px]">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -190,7 +190,7 @@ export function Employees() {
             value={statusFilter}
             onValueChange={(v) => setStatusFilter(v as "ALL" | "ACTIVE" | "INACTIVE")}
           >
-            <SelectTrigger className="w-[150px]">
+            <SelectTrigger className="w-full sm:w-[150px]">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -214,7 +214,9 @@ export function Employees() {
         </div>
       ) : filtered.length > 0 ? (
         <div className="rounded-md border bg-card overflow-x-auto">
-          <Table>
+          {/* Phones: hide Department, Logs Filed and Last Entry (both th and
+              td via nth-child) so Member / Role / Status / Actions fit. */}
+          <Table className="[&_tr>*:is(:nth-child(3),:nth-child(5),:nth-child(6))]:hidden md:[&_tr>*:is(:nth-child(3),:nth-child(5),:nth-child(6))]:table-cell">
             <TableHeader className="bg-muted/30">
               <TableRow>
                 <TableHead className="w-[32%]">Member</TableHead>

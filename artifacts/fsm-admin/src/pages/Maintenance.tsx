@@ -1,4 +1,7 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useLocation } from "wouter";
+import { useUrlSearch } from "@/lib/use-url-search";
+import { EmptyState } from "@/components/EmptyState";
 import {
   useListMaintenanceLogs, useCreateMaintenanceLog, useUpdateMaintenanceLog, useDeleteMaintenanceLog, getListMaintenanceLogsQueryKey,
   useListTrucks, useListEquipment, useListDepartments,
@@ -89,6 +92,15 @@ export function Maintenance() {
   const { data: equipmentData } = useListEquipment(deptParams);
   const { data: deptsData } = useListDepartments();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  // `/maintenance?new=1` (from the ⌘K palette) opens New Log on arrival.
+  const [, navigate] = useLocation();
+  const urlSearch = useUrlSearch();
+  useEffect(() => {
+    if (urlSearch.includes("new=1")) {
+      setIsCreateOpen(true);
+      navigate("/maintenance", { replace: true });
+    }
+  }, [urlSearch, navigate]);
   const [previewLogId, setPreviewLogId] = useState<number | null>(null);
   const [search, setSearch] = useState("");
   const [kindFilter, setKindFilter] = useState<string>("ALL");
@@ -328,7 +340,7 @@ export function Maintenance() {
 
       <Card className="border-border/60">
         <CardContent className="flex flex-wrap items-center gap-3 p-4">
-          <div className="relative min-w-[220px] flex-1">
+          <div className="relative w-full sm:min-w-[220px] sm:flex-1">
             <Search className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               placeholder="Search asset, vendor, description, notes…"
@@ -338,7 +350,7 @@ export function Maintenance() {
             />
           </div>
           <Select value={kindFilter} onValueChange={setKindFilter}>
-            <SelectTrigger className="w-[160px]">
+            <SelectTrigger className="w-full sm:w-[160px]">
               <SelectValue placeholder="Kind" />
             </SelectTrigger>
             <SelectContent>
@@ -349,7 +361,7 @@ export function Maintenance() {
             </SelectContent>
           </Select>
           <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-            <SelectTrigger className="w-[170px]">
+            <SelectTrigger className="w-full sm:w-[170px]">
               <SelectValue placeholder="Category" />
             </SelectTrigger>
             <SelectContent>
@@ -363,7 +375,7 @@ export function Maintenance() {
             </SelectContent>
           </Select>
           <Select value={receiptFilter} onValueChange={setReceiptFilter}>
-            <SelectTrigger className="w-[170px]">
+            <SelectTrigger className="w-full sm:w-[170px]">
               <SelectValue placeholder="Receipt" />
             </SelectTrigger>
             <SelectContent>
@@ -396,7 +408,83 @@ export function Maintenance() {
           ))}
         </div>
       ) : filteredLogs.length > 0 ? (
-        <div className="rounded-md border bg-card overflow-hidden">
+        <>
+        {/* Phone layout: one card per log with the same facts and the same
+            edit / delete / receipt controls as the table row. */}
+        <div className="space-y-2 md:hidden">
+          {filteredLogs.map((log) => {
+            const dept = logDepartmentLabel(log);
+            const performer = performerName(log);
+            return (
+              <div key={`m-${log.id}`} className="rounded-lg border bg-card p-3 shadow-sm" data-testid={`log-card-${log.id}`}>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="truncate text-sm font-semibold">{assetName(log)}</div>
+                    <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                      <Badge
+                        variant="outline"
+                        className={
+                          log.kind === "REPAIR"
+                            ? "border-rose-300 bg-rose-50 text-rose-700"
+                            : log.kind === "INSPECTION"
+                              ? "border-blue-300 bg-blue-50 text-blue-700"
+                              : "border-emerald-300 bg-emerald-50 text-emerald-700"
+                        }
+                      >
+                        {log.kind}
+                      </Badge>
+                      {log.category && <Badge variant="secondary" className="text-[10px]">{log.category}</Badge>}
+                      {dept && <Badge variant="outline" className="text-[10px] font-normal">{dept}</Badge>}
+                    </div>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <div className="font-mono text-sm font-semibold">{usd(log.costCents)}</div>
+                    <div className="text-[11px] text-muted-foreground">{new Date(log.performedAt).toLocaleDateString()}</div>
+                  </div>
+                </div>
+                <div className="mt-2 text-sm">{log.description}</div>
+                {(performer || log.vendor) && (
+                  <div className="mt-1 flex flex-wrap gap-x-3 text-[11px] text-muted-foreground">
+                    {performer && <span>By {performer}</span>}
+                    {log.vendor && <span>Vendor {log.vendor}</span>}
+                  </div>
+                )}
+                <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
+                  <div className="rounded-md bg-muted/40 px-2 py-1.5">
+                    <div className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">Labor</div>
+                    <div className="mt-0.5 font-mono font-semibold">{usd(log.laborCostCents ?? 0)}</div>
+                  </div>
+                  <div className="rounded-md bg-muted/40 px-2 py-1.5">
+                    <div className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">Parts</div>
+                    <div className="mt-0.5 font-mono font-semibold">{usd(log.partsCostCents ?? 0)}</div>
+                  </div>
+                </div>
+                <div className="mt-2 flex items-center justify-between border-t pt-2">
+                  {log.hasReceipt ? (
+                    <Button variant="ghost" size="sm" className="h-8 gap-1.5 px-2 text-primary" onClick={() => setPreviewLogId(log.id)}>
+                      <Paperclip className="h-3.5 w-3.5" /> Receipt
+                    </Button>
+                  ) : (
+                    <span className="text-[11px] text-muted-foreground/60">No receipt</span>
+                  )}
+                  <div className="flex items-center gap-1">
+                    <MaintenanceFormDialog
+                      log={log}
+                      trigger={
+                        <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Edit log">
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                      }
+                    />
+                    <DeleteMaintenance id={log.id} />
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="hidden rounded-md border bg-card overflow-hidden md:block">
           <div className="overflow-x-auto">
             <Table>
               <TableHeader className="sticky top-0 z-10 bg-muted/40 backdrop-blur">
@@ -500,12 +588,17 @@ export function Maintenance() {
             </Table>
           </div>
         </div>
+        </>
       ) : (
-        <div className="text-center py-12 text-muted-foreground border rounded-md bg-card">
-          {filtersActive
-            ? "No logs match the current filters."
-            : "No maintenance logs found."}
-        </div>
+        <EmptyState
+          icon={Wrench}
+          title={filtersActive ? "No logs match the current filters" : "No maintenance logged yet"}
+          hint={
+            filtersActive
+              ? "Try clearing a filter or widening your search."
+              : "Record a repair, inspection or scheduled service with the New Log button above."
+          }
+        />
       )}
 
       {previewLogId != null && (

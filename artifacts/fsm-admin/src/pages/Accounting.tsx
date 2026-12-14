@@ -448,7 +448,7 @@ export function Accounting() {
       </div>
 
       <Tabs value={tab} onValueChange={handleTabChange} className="space-y-4">
-        <TabsList className="grid w-full grid-cols-2 md:w-auto md:inline-flex md:grid-cols-4">
+        <TabsList className="grid h-auto w-full grid-cols-2 md:h-9 md:w-auto md:inline-flex md:grid-cols-4">
           <TabsTrigger value="overview">By Department</TabsTrigger>
           <TabsTrigger value="assets">Per Asset</TabsTrigger>
           <TabsTrigger value="expenses">Expense Categories</TabsTrigger>
@@ -465,7 +465,7 @@ export function Accounting() {
             </CardHeader>
             <CardContent className="p-0">
               <div className="overflow-x-auto">
-                <Table>
+                <Table className="[&_tr>*:is(:nth-child(2),:nth-child(3))]:hidden sm:[&_tr>*:is(:nth-child(2),:nth-child(3))]:table-cell">
                   <TableHeader>
                     <TableRow>
                       <TableHead className="w-[28%]">Department</TableHead>
@@ -697,7 +697,7 @@ export function Accounting() {
               </CardHeader>
               <CardContent className="p-0">
                 <div className="overflow-x-auto">
-                  <Table>
+                  <Table className="[&_tr>*:nth-child(n+2):nth-child(-n+7)]:hidden sm:[&_tr>*:nth-child(n+2):nth-child(-n+7)]:table-cell">
                     <TableHeader>
                       <TableRow>
                         <TableHead>Branch</TableHead>
@@ -994,7 +994,7 @@ function AssetsTab({
         </Button>
       </div>
 
-      <div className="grid gap-3 md:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {ASSET_CATEGORY_KEYS.map((key) => {
           const r = scopedRollup[key];
           const Icon = ASSET_CATEGORY_ICONS[key];
@@ -1059,7 +1059,7 @@ function AssetsTab({
           </CardHeader>
           <CardContent className="p-0">
             <div className="overflow-x-auto">
-              <Table>
+              <Table className="[&_tr>*:nth-child(n+2):nth-child(-n+5)]:hidden md:[&_tr>*:nth-child(n+2):nth-child(-n+5)]:table-cell">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Department</TableHead>
@@ -1126,7 +1126,7 @@ function AssetsTab({
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <Table>
+              <Table className="[&_tr>*:is(:nth-child(2),:nth-child(3),:nth-child(5),:nth-child(8))]:hidden md:[&_tr>*:is(:nth-child(2),:nth-child(3),:nth-child(5),:nth-child(8))]:table-cell [&_tr>*:nth-child(7)]:hidden sm:[&_tr>*:nth-child(7)]:table-cell">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Asset</TableHead>
