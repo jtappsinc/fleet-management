@@ -1,5 +1,8 @@
 import { useMemo, useState } from "react";
+import { useEffect } from "react";
 import { Link, useLocation } from "wouter";
+import { useUrlSearch } from "@/lib/use-url-search";
+import { EmptyState } from "@/components/EmptyState";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   useListAssets,
@@ -158,8 +161,8 @@ function categoryLabel(a: RegistryAsset) {
 
 type AssetKind = "truck" | "equipment";
 
-function AddAssetDialog({ onCreated }: { onCreated: () => void }) {
-  const [open, setOpen] = useState(false);
+function AddAssetDialog({ onCreated, initialOpen = false }: { onCreated: () => void; initialOpen?: boolean }) {
+  const [open, setOpen] = useState(initialOpen);
   const [kind, setKind] = useState<AssetKind>("truck");
   const [error, setError] = useState<string | null>(null);
 
@@ -425,6 +428,15 @@ function isInteractiveTarget(el: EventTarget | null): boolean {
 
 export function AssetRegistry() {
   const [, navigate] = useLocation();
+  // `/assets?new=1` (from the ⌘K palette) opens the Add Asset dialog on
+  // arrival, then the flag is dropped from the URL so a refresh won't
+  // reopen it.
+  const urlSearch = useUrlSearch();
+  const [openNewOnMount] = useState(() => urlSearch.includes("new=1"));
+  useEffect(() => {
+    if (openNewOnMount) navigate("/assets", { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const { activeDeptId } = useDepartmentFilter();
   const { data, isLoading, refetch } = useListAssets(activeDeptId != null ? { departmentId: activeDeptId } : {});
   const { data: crewsData } = useListCrews();
@@ -554,7 +566,7 @@ export function AssetRegistry() {
             Every truck and piece of equipment in one place. Scan a QR code or click in to log work.
           </p>
         </div>
-        {canEditFleet && <AddAssetDialog onCreated={handleAssetCreated} />}
+        {canEditFleet && <AddAssetDialog onCreated={handleAssetCreated} initialOpen={openNewOnMount} />}
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
@@ -757,11 +769,162 @@ export function AssetRegistry() {
           ))}
         </div>
       ) : filtered.length === 0 ? (
-        <div className="rounded-md border bg-card py-12 text-center text-muted-foreground">
-          No assets match your filters.
-        </div>
+        <EmptyState
+          icon={Package}
+          title={assets.length === 0 ? "No assets yet" : "No assets match your filters"}
+          hint={
+            assets.length === 0
+              ? canEditFleet
+                ? "Add your first truck or piece of equipment with the button above."
+                : "Nothing has been added to the registry yet."
+              : "Try clearing a filter or widening your search."
+          }
+        />
       ) : (
-        <div className="overflow-hidden rounded-lg border bg-card">
+        <>
+        {/* Phone layout: one card per asset with the same facts as the
+            table row. Tap anywhere on the card to open the asset. */}
+        <div className="space-y-2 md:hidden">
+          {filtered.map((a) => {
+            const Icon = categoryIcon(a);
+            const tracksUsage = a.usageUnit !== "NONE";
+            const usageWord = a.usageUnit === "MILES" ? "miles" : "hours";
+            const selected = selectedKeys.has(`${a.kind}-${a.id}`);
+            return (
+              <div
+                key={`m-${a.kind}-${a.id}`}
+                role="link"
+                tabIndex={0}
+                data-testid={`asset-card-${a.slug}`}
+                onClick={(e) => {
+                  if (isInteractiveTarget(e.target)) return;
+                  navigate(`/assets/${a.slug}`);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !isInteractiveTarget(e.target)) navigate(`/assets/${a.slug}`);
+                }}
+                className={`rounded-lg border bg-card p-3 shadow-sm transition-colors active:bg-accent/30 ${
+                  selected ? "border-primary ring-1 ring-primary/30" : a.departmentId == null ? "border-amber-300/70" : "border-border"
+                }`}
+              >
+                <div className="flex items-start gap-3">
+                  {canEditFleet && (
+                    <Checkbox
+                      checked={selected}
+                      onCheckedChange={(v) => {
+                        const key = `${a.kind}-${a.id}`;
+                        setSelectedKeys((prev) => {
+                          const next = new Set(prev);
+                          if (v) next.add(key);
+                          else next.delete(key);
+                          return next;
+                        });
+                      }}
+                      aria-label={`Select ${a.name}`}
+                      className="mt-1"
+                    />
+                  )}
+                  <AssetThumb slug={a.slug} hasImage={a.hasImage} Icon={Icon} />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {a.kind === "TRUCK" && a.fleetTag && (
+                        <Badge className="border-primary/30 bg-primary/10 px-1.5 py-0 font-mono text-[10px] font-semibold text-primary hover:bg-primary/10">
+                          {a.fleetTag}
+                        </Badge>
+                      )}
+                      <span className="truncate font-semibold">{a.name}</span>
+                    </div>
+                    <div className="truncate text-xs text-muted-foreground">
+                      {[categoryLabel(a), a.brand, a.model].filter(Boolean).join(" · ")}
+                      {a.quantity > 1 && <span className="font-mono"> · qty {num(a.quantity)}</span>}
+                    </div>
+                    {(a.identifier || (a.kind === "TRUCK" && a.plate)) && (
+                      <div className="truncate font-mono text-[11px] text-muted-foreground/80">
+                        {a.identifier && <>{a.kind === "TRUCK" ? "VIN" : "S/N"} {a.identifier}</>}
+                        {a.identifier && a.kind === "TRUCK" && a.plate && " · "}
+                        {a.kind === "TRUCK" && a.plate && <>Plate {a.plate}</>}
+                      </div>
+                    )}
+                  </div>
+                  <Badge variant="outline" className={`shrink-0 ${statusBadgeClass(a.status)}`}>
+                    {statusLabel(a.status)}
+                  </Badge>
+                </div>
+
+                <div className="mt-3 grid grid-cols-3 gap-2 text-xs">
+                  <div className="rounded-md bg-muted/40 px-2 py-1.5">
+                    <div className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">Service</div>
+                    {tracksUsage ? (
+                      <div className="mt-0.5 space-y-0.5">
+                        <ServiceBadge state={a.serviceState} />
+                        <div className="text-[11px] text-muted-foreground">
+                          {a.usageUntilDue >= 0
+                            ? `${num(a.usageUntilDue)} ${usageWord} left`
+                            : `${num(Math.abs(a.usageUntilDue))} over`}
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="mt-0.5 text-muted-foreground/60">N/A</div>
+                    )}
+                  </div>
+                  <div className="rounded-md bg-muted/40 px-2 py-1.5">
+                    <div className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
+                      {tracksUsage ? (a.usageUnit === "MILES" ? "Odometer" : "Hours") : "Usage"}
+                    </div>
+                    <div className="mt-0.5 font-mono text-sm font-semibold">
+                      {tracksUsage ? num(a.currentUsage) : <span className="text-muted-foreground/60">—</span>}
+                    </div>
+                  </div>
+                  <div className="rounded-md bg-muted/40 px-2 py-1.5">
+                    <div className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">Spend · {periodLabel}</div>
+                    <div className="mt-0.5 font-mono text-sm font-semibold">{usd(periodValue(a))}</div>
+                  </div>
+                </div>
+
+                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+                  {a.assignedCrewName ? (
+                    <span className="flex items-center gap-1">
+                      <UsersIcon className="h-3 w-3" /> {a.assignedCrewName}
+                    </span>
+                  ) : (
+                    <span className="text-muted-foreground/50">Unassigned crew</span>
+                  )}
+                  {a.currentHolderName && (
+                    <span className="flex items-center gap-1 font-medium text-amber-900">
+                      <span className="inline-block h-1.5 w-1.5 rounded-full bg-amber-500" /> With {a.currentHolderName}
+                    </span>
+                  )}
+                  {!activeDeptId &&
+                    (a.departmentName ? (
+                      <span className="flex items-center gap-1">
+                        <Building2 className="h-3 w-3" /> {a.departmentName}
+                      </span>
+                    ) : (
+                      <Badge variant="outline" className="border-amber-300 bg-amber-100 text-[10px] text-amber-900">
+                        Needs Department
+                      </Badge>
+                    ))}
+                </div>
+
+                <div className="mt-2 flex items-center justify-end gap-1 border-t pt-2">
+                  <Button asChild variant="ghost" size="sm" className="gap-1">
+                    <Link href={`/assets/${a.slug}`}>
+                      Details <ArrowRight className="h-3.5 w-3.5" />
+                    </Link>
+                  </Button>
+                  {canEditFleet && (
+                    <>
+                      <EditAssetButton asset={a} />
+                      <DeleteAssetButton kind={a.kind} id={a.id} name={a.name} />
+                    </>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="hidden overflow-hidden rounded-lg border bg-card md:block">
           <Table>
             <TableHeader>
               <TableRow>
@@ -1015,6 +1178,7 @@ export function AssetRegistry() {
             </TableBody>
           </Table>
         </div>
+        </>
       )}
     </div>
   );

@@ -29,8 +29,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useUrlSearch } from "@/lib/use-url-search";
+import {
+  CommandPalette,
+  SearchButton,
+  useCommandPaletteShortcut,
+} from "@/components/CommandPalette";
 import { useQueryClient } from "@tanstack/react-query";
 import { getGetMeQueryKey } from "@workspace/api-client-react";
 import { DepartmentProvider, useDepartmentFilter } from "@/context/DepartmentContext";
@@ -178,7 +183,17 @@ function ShellInner({ children }: { children: React.ReactNode }) {
   const currentSearch = useUrlSearch();
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  useCommandPaletteShortcut(setPaletteOpen);
   const logoutMutation = useLogout();
+
+  // Scroll the content pane back to the top whenever the route changes.
+  // wouter doesn't do this, so a long registry scroll used to carry over
+  // into the next page.
+  const mainRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    mainRef.current?.scrollTo({ top: 0 });
+  }, [location]);
 
   const handleExport = async () => {
     setIsExporting(true);
@@ -399,14 +414,98 @@ function ShellInner({ children }: { children: React.ReactNode }) {
             </div>
             <PageTrail visibleGroups={visibleGroups} />
           </div>
-          <DepartmentSwitcher />
+          <div className="flex items-center gap-2">
+            <SearchButton onClick={() => setPaletteOpen(true)} />
+            <DepartmentSwitcher />
+          </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto bg-background">
-          <div className="mx-auto max-w-7xl p-4 md:p-8">{children}</div>
+        <main ref={mainRef} className="flex-1 overflow-y-auto bg-background">
+          {/* Keyed on the path so each page gets a short fade/slide-in. */}
+          <div
+            key={location}
+            className="mx-auto max-w-7xl p-4 pb-24 duration-300 animate-in fade-in-0 slide-in-from-bottom-1 md:p-8 md:pb-8"
+          >
+            {children}
+          </div>
         </main>
+
+        <MobileBottomNav
+          visibleGroups={visibleGroups}
+          onMore={() => setIsMobileNavOpen(true)}
+        />
       </div>
+
+      <CommandPalette
+        open={paletteOpen}
+        onOpenChange={setPaletteOpen}
+        groups={visibleGroups}
+      />
     </div>
+  );
+}
+
+/**
+ * Thumb-reach navigation for phones: the four most-used sections plus
+ * a "More" button that opens the full drawer. Hidden at md+ where the
+ * sidebar is visible. Active state mirrors the sidebar.
+ */
+function MobileBottomNav({
+  visibleGroups,
+  onMore,
+}: {
+  visibleGroups: Array<{ label: string; items: NavItem[] }>;
+  onMore: () => void;
+}) {
+  const [location] = useLocation();
+  const allItems = visibleGroups.flatMap((g) => g.items);
+  const pick = (href: string) => allItems.find((i) => i.href === href);
+  const primary = [pick("/fleet"), pick("/assets"), pick("/maintenance"), pick("/shop-supplies")].filter(
+    (i): i is NavItem => !!i,
+  );
+  if (primary.length === 0) return null;
+  return (
+    <nav
+      aria-label="Primary"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-border/60 bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/85 md:hidden"
+      style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+    >
+      <div className="grid grid-cols-5">
+        {primary.map((item) => {
+          const Icon = item.icon;
+          const active = location === item.href.split("?")[0];
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={`flex flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-medium transition-colors ${
+                active ? "text-primary" : "text-muted-foreground hover:text-foreground"
+              }`}
+              aria-current={active ? "page" : undefined}
+            >
+              <span
+                className={`flex h-7 w-10 items-center justify-center rounded-full transition-colors ${
+                  active ? "bg-primary/10" : ""
+                }`}
+              >
+                <Icon className="h-4 w-4" />
+              </span>
+              <span className="truncate">{item.label.replace("Asset Registry", "Assets").replace("Maintenance Log", "Maintenance").replace("Shop Supplies", "Supplies").replace("Fleet Pulse", "Pulse")}</span>
+            </Link>
+          );
+        })}
+        <button
+          type="button"
+          onClick={onMore}
+          className="flex flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+        >
+          <span className="flex h-7 w-10 items-center justify-center rounded-full">
+            <Menu className="h-4 w-4" />
+          </span>
+          <span>More</span>
+        </button>
+      </div>
+    </nav>
   );
 }
 

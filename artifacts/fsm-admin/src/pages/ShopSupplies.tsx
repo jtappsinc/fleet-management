@@ -1,5 +1,8 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
+import { useUrlSearch } from "@/lib/use-url-search";
+import { EmptyState } from "@/components/EmptyState";
 import { useGetMe } from "@workspace/api-client-react";
 import {
   useListShopSupplies,
@@ -88,6 +91,15 @@ export function ShopSupplies() {
   const canEdit = meData?.user?.permissions?.["fleet.maintenance"]?.canEdit ?? false;
   const supplies = data?.supplies ?? [];
 
+  // `/shop-supplies?new=1` (from the ⌘K palette) opens Add Supply on arrival.
+  const [, navigate] = useLocation();
+  const urlSearch = useUrlSearch();
+  const [openNewOnMount] = useState(() => urlSearch.includes("new=1"));
+  useEffect(() => {
+    if (openNewOnMount) navigate("/shop-supplies", { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<string>("ALL");
   const [stockFilter, setStockFilter] = useState<"ALL" | "LOW" | "OUT">("ALL");
@@ -163,6 +175,7 @@ export function ShopSupplies() {
             {canEdit && (
               <SupplyFormDialog
                 categories={categories}
+                initialOpen={openNewOnMount}
                 trigger={
                   <Button size="sm">
                     <Plus className="mr-2 h-4 w-4" /> Add Supply
@@ -230,13 +243,17 @@ export function ShopSupplies() {
           ))}
         </div>
       ) : filtered.length === 0 ? (
-        <div className="rounded-md border bg-card py-12 text-center text-muted-foreground">
-          {supplies.length === 0
-            ? canEdit
-              ? "No supplies yet. Click “Add Supply” to start tracking what's on the shelf."
-              : "No supplies have been added yet."
-            : "No supplies match the current filters."}
-        </div>
+        <EmptyState
+          icon={Boxes}
+          title={supplies.length === 0 ? "No supplies yet" : "No supplies match the current filters"}
+          hint={
+            supplies.length === 0
+              ? canEdit
+                ? "Click “Add Supply” to start tracking what's on the shelf and what it costs."
+                : "Nothing has been added yet."
+              : "Try clearing a filter or widening your search."
+          }
+        />
       ) : (
         <div className="rounded-md border bg-card overflow-x-auto">
           <Table>
@@ -393,12 +410,14 @@ function SupplyFormDialog({
   supply,
   trigger,
   categories,
+  initialOpen = false,
 }: {
   supply?: ShopSupply;
   trigger: React.ReactNode;
   categories: string[];
+  initialOpen?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(initialOpen);
   const [error, setError] = useState<string | null>(null);
   const queryClient = useQueryClient();
   const { toast } = useToast();

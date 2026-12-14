@@ -1,4 +1,7 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useLocation } from "wouter";
+import { useUrlSearch } from "@/lib/use-url-search";
+import { EmptyState } from "@/components/EmptyState";
 import {
   useListMaintenanceLogs, useCreateMaintenanceLog, useUpdateMaintenanceLog, useDeleteMaintenanceLog, getListMaintenanceLogsQueryKey,
   useListTrucks, useListEquipment, useListDepartments,
@@ -89,6 +92,15 @@ export function Maintenance() {
   const { data: equipmentData } = useListEquipment(deptParams);
   const { data: deptsData } = useListDepartments();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  // `/maintenance?new=1` (from the ⌘K palette) opens New Log on arrival.
+  const [, navigate] = useLocation();
+  const urlSearch = useUrlSearch();
+  useEffect(() => {
+    if (urlSearch.includes("new=1")) {
+      setIsCreateOpen(true);
+      navigate("/maintenance", { replace: true });
+    }
+  }, [urlSearch, navigate]);
   const [previewLogId, setPreviewLogId] = useState<number | null>(null);
   const [search, setSearch] = useState("");
   const [kindFilter, setKindFilter] = useState<string>("ALL");
@@ -501,11 +513,15 @@ export function Maintenance() {
           </div>
         </div>
       ) : (
-        <div className="text-center py-12 text-muted-foreground border rounded-md bg-card">
-          {filtersActive
-            ? "No logs match the current filters."
-            : "No maintenance logs found."}
-        </div>
+        <EmptyState
+          icon={Wrench}
+          title={filtersActive ? "No logs match the current filters" : "No maintenance logged yet"}
+          hint={
+            filtersActive
+              ? "Try clearing a filter or widening your search."
+              : "Record a repair, inspection or scheduled service with the New Log button above."
+          }
+        />
       )}
 
       {previewLogId != null && (
