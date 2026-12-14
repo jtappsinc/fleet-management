@@ -44,6 +44,7 @@ import {
   type EquipmentItem,
 } from "@/lib/extra-api";
 import { EditAssetButton } from "@/components/EditAssetDialog";
+import { SavedEntryInput } from "@/components/SavedEntryInput";
 import {
   MaintenanceFormDialog,
   DeleteMaintenance,
@@ -1228,6 +1229,7 @@ function QuickServiceForm({
   const [description, setDescription] = useState("");
   const [labor, setLabor] = useState("");
   const [parts, setParts] = useState("");
+  const [performedBy, setPerformedBy] = useState("");
   const [usageAt, setUsageAt] = useState(String(asset.currentUsage));
 
   const total =
@@ -1245,6 +1247,7 @@ function QuickServiceForm({
       equipmentId: asset.kind === "EQUIPMENT" ? asset.id : null,
       kind,
       description: description.trim(),
+      performedByName: performedBy.trim() || null,
       performedAt: new Date().toISOString(),
       laborCostCents: Math.round((parseFloat(labor || "0") || 0) * 100),
       partsCostCents: Math.round((parseFloat(parts || "0") || 0) * 100),
@@ -1267,6 +1270,7 @@ function QuickServiceForm({
           setDescription("");
           setLabor("");
           setParts("");
+          // Keep performedBy — the same mechanic usually logs several in a row.
         },
         onError: () =>
           toast({ title: "Could not log service", variant: "destructive" }),
@@ -1318,6 +1322,17 @@ function QuickServiceForm({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               data-testid="service-description"
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="service-performed-by">Performed by</Label>
+            <SavedEntryInput
+              kind="performer"
+              id="service-performed-by"
+              data-testid="service-performed-by"
+              value={performedBy}
+              onChange={setPerformedBy}
+              placeholder="Type a name, or pick a saved one"
             />
           </div>
           <div className="grid grid-cols-2 gap-3">
